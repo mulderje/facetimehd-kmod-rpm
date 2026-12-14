@@ -10,7 +10,7 @@
 
 Name:       facetimehd
 Version:    %{tag}
-Release:    1%{?dist}
+Release:    2%{?dist}
 Summary:    Kernel module for FacetimeHD webcam
 License:    GPL-2.0-only
 URL:        %{forgeurl}
@@ -48,13 +48,25 @@ install -d -m 0755 %{buildroot}%{_sysconfdir}/modprobe.d
 grep -q '^[^#]' %{buildroot}%{_sysconfdir}/modprobe.d/facetimehd.conf
 chmod 0644 %{buildroot}%{_sysconfdir}/modprobe.d/facetimehd.conf
 
+# modules-load.d above makes dracut put the driver in the initramfs, which gets
+# firmware.bin (MODULE_FIRMWARE) but not the sensor calibration file. Leave the
+# driver out so it loads from the root filesystem, where both files are.
+install -d -m 0755 %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d
+install -p -m 0644 /dev/stdin %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d/90-facetimehd.conf <<'EOF'
+omit_drivers+=" facetimehd "
+EOF
+
 %files
 %license LICENSE
 %doc README.md
 %config(noreplace) %{_sysconfdir}/modules-load.d/facetimehd.conf
 %config(noreplace) %{_sysconfdir}/modprobe.d/facetimehd.conf
+%{_prefix}/lib/dracut/dracut.conf.d/90-facetimehd.conf
 
 %changelog
+* Mon Dec 14 2026 Milkmansson <2778673+milkmansson@users.noreply.github.com> - 0.7.2-2
+- Keep the driver out of the initramfs so the sensor calibration file loads
+
 * Sun Oct 25 2026 github-actions <noreply@github.com> - 0.7.2-1
 - Update to 0.7.2 release
 
